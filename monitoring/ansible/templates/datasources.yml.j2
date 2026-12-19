@@ -1,0 +1,26 @@
+apiVersion: 1
+# No prune/deleteDatasources: preserve unrelated and retired UI-managed sources.
+datasources:
+  - name: VictoriaMetrics
+    uid: {{ vm_datasource_uid }}
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:8428
+    isDefault: false
+    editable: false
+    jsonData:
+      httpMethod: POST
+      timeInterval: 5s
+      defaultEditor: code
+{% if health_monitor_enabled %}
+  - name: health-monitor
+    uid: {{ health_datasource_uid }}
+    type: frser-sqlite-datasource
+    access: proxy
+    isDefault: false
+    editable: false
+    jsonData:
+      attachLimit: 0
+      path: {{ health_database }}
+      pathPrefix: "file:"
+{% endif %}

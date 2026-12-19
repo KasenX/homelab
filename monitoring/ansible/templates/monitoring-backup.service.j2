@@ -1,0 +1,24 @@
+[Unit]
+Description=Consistent monitoring backup with optional encrypted off-device copy
+After=victoriametrics.service grafana-server.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/monitoring/backup.env
+Environment=RESTIC_CACHE_DIR=/var/cache/monitoring-backup
+ExecStart=/usr/local/sbin/monitoring-backup --destination {{ backup_directory }} --keep {{ backup_keep }}
+TimeoutStartSec=2h
+UMask=0077
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths={{ backup_directory }} /var/lib/grafana
+CacheDirectory=monitoring-backup
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# SQLite may need to create shared-memory files even for read-only connections.
+# For an NFS repository add RequiresMountsFor + ReadWritePaths in a drop-in.

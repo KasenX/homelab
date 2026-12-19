@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+monitoring/ansible/local.yml
+monitoring/.artifacts/
+*.retry
+*.db
+*.db-wal
+*.db-shm
+backup.env
+restic-password
