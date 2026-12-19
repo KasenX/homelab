@@ -1,0 +1,8 @@
+# Takes a freshly flashed 64-bit Raspberry Pi OS / Debian Pi to a running k3s node.
+# Everything above the Kubernetes API is Flux's job (see ../clusters/pi).
+- name: Provision k3s node
+  hosts: k3s_server
+  become: true
+  roles:
+    - base
+    - k3s

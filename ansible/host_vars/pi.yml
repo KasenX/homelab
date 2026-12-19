@@ -1,0 +1,12 @@
+# Keep the OS hostname: ~/.ssh/config reaches the Pi as raspberrypi.local (mDNS).
+hostname: raspberrypi
+timezone: Europe/Prague
+
+# k3s: bump deliberately, one minor at a time. Channel list: https://update.k3s.io/v1-release/channels
+k3s_version: v1.37.4+k3s1
+k3s_node_name: pi
+# Address kubectl on the LAN uses; must also be in k3s_tls_san.
+k3s_api_host: 192.168.0.188
+k3s_tls_san:
+  - 192.168.0.188
+  - raspberrypi.local

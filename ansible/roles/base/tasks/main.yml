@@ -1,0 +1,58 @@
+- name: Set hostname
+  ansible.builtin.hostname:
+    name: "{{ hostname }}"
+
+- name: Set timezone
+  ansible.builtin.file:
+    src: /usr/share/zoneinfo/{{ timezone }}
+    dest: /etc/localtime
+    state: link
+    force: true
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - ca-certificates
+      - unattended-upgrades
+      - open-iscsi        # needed later by most block-storage CSIs
+      - nfs-common
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable unattended security upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    mode: "0644"
+
+# Pi kernels ship with the memory cgroup controller disabled; k3s refuses to start without it.
+- name: Check for memory cgroup controller
+  ansible.builtin.slurp:
+    src: /sys/fs/cgroup/cgroup.controllers
+  register: cgroup_controllers
+
+- name: Read kernel cmdline
+  ansible.builtin.slurp:
+    src: "{{ cmdline_path }}"
+  register: cmdline
+  when: "'memory' not in (cgroup_controllers.content | b64decode).split()"
+
+- name: Enable memory cgroup in {{ cmdline_path }}
+  ansible.builtin.copy:
+    dest: "{{ cmdline_path }}"
+    content: "{{ (cmdline.content | b64decode | trim) ~ ' cgroup_memory=1 cgroup_enable=memory' }}\n"
+    backup: true
+    mode: preserve
+  when:
+    - cmdline is not skipped
+    - "'cgroup_enable=memory' not in (cmdline.content | b64decode)"
+  register: cmdline_changed
+
+- name: Reboot to apply kernel cmdline
+  ansible.builtin.reboot:
+    reboot_timeout: 600
+  when: cmdline_changed is changed

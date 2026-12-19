@@ -1,7 +1,0 @@
-all:
-  children:
-    monitoring:
-      hosts:
-        pi:
-          ansible_host: pi
-          ansible_connection: ssh

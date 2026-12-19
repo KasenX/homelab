@@ -1,0 +1,8 @@
+# Managed by Ansible (ansible/roles/k3s). Options: k3s server --help
+node-name: {{ k3s_node_name }}
+write-kubeconfig-mode: "0600"
+secrets-encryption: true
+tls-san:
+{% for san in k3s_tls_san %}
+  - {{ san }}
+{% endfor %}

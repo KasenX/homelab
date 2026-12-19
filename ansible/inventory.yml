@@ -1,0 +1,7 @@
+all:
+  children:
+    k3s_server:
+      hosts:
+        pi:
+          ansible_host: pi   # ~/.ssh/config alias
+          ansible_user: jakub

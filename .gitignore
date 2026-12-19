@@ -1,11 +1,7 @@
+.DS_Store
 .venv/
-__pycache__/
-*.pyc
-monitoring/ansible/local.yml
-monitoring/.artifacts/
 *.retry
-*.db
-*.db-wal
-*.db-shm
-backup.env
-restic-password
+/kubeconfig
+# age private keys never belong in git
+*.agekey
+keys.txt
