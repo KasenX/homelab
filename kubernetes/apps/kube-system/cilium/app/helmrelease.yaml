@@ -26,6 +26,10 @@ spec:
       operator:
         clusterPoolIPv4PodCIDRList:
           - 10.42.0.0/16
+    # Give LoadBalancer Services the node's own address.
+    nodeIPAM:
+      enabled: true
+    defaultLBServiceIPAM: nodeipam
     # The default is 2, which need a node each.
     operator:
       replicas: 1
