@@ -1,0 +1,45 @@
+---
+# Raspberry Pi OS boots with the memory cgroup off, and k3s won't start without it.
+# cmdline.txt must stay a single line.
+- name: Enable the memory cgroup
+  ansible.builtin.replace:
+    path: /boot/firmware/cmdline.txt
+    regexp: '^(?!.*\bcgroup_enable=memory\b)(.+)$'
+    replace: '\1 cgroup_memory=1 cgroup_enable=memory'
+  notify: Reboot
+
+- name: Reboot now if the kernel parameters changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Get the installed k3s version
+  ansible.builtin.command: /usr/local/bin/k3s --version
+  register: k3s_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install or upgrade k3s
+  when: k3s_version not in k3s_installed.stdout | default('')
+  block:
+    - name: Download the k3s install script
+      ansible.builtin.get_url:
+        url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version | urlencode }}/install.sh"
+        dest: /usr/local/bin/k3s-install.sh
+        owner: root
+        group: root
+        mode: "0755"
+        force: true
+
+    - name: Run the k3s install script
+      ansible.builtin.command: /usr/local/bin/k3s-install.sh
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+      changed_when: true
+
+# On a clean system, --check only pretends to install k3s, so there is no service to look at.
+- name: Start k3s now and on boot
+  when: k3s_installed.rc == 0 or not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: k3s
+    state: started
+    enabled: true

@@ -1,6 +1,7 @@
 ---
-- name: Apply the base OS settings
+- name: Set up the Pi
   hosts: all
   become: true
   roles:
     - base
+    - k3s

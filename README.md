@@ -1,7 +1,7 @@
 # Homelab
 
-A single Raspberry Pi 5. Its OS settings are kept in this repo and applied with
-Ansible from a laptop.
+A single Raspberry Pi 5 running [k3s](https://k3s.io). Its OS settings and the k3s
+install are kept in this repo and applied with Ansible from a laptop.
 
 The previous setup (systemd VictoriaMetrics and Grafana, Shelly scripts) is in git
 history: see the "Snapshot systemd-based monitoring stack" commit.
@@ -23,7 +23,7 @@ ssh-keygen -R 192.168.0.2
 ssh jakub@192.168.0.2
 ```
 
-## 2. Apply the OS settings
+## 2. Apply the OS settings and install k3s
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r ansible/requirements.txt
@@ -33,10 +33,21 @@ cd ansible
 ../.venv/bin/ansible-playbook site.yml -K --diff
 ```
 
-`-K` asks for the sudo password. The playbook sets the hostname and timezone, and
-turns on unattended security upgrades. A second run should report `changed=0`.
+`-K` asks for the sudo password. The playbook:
 
-The hostname is the machine's name in `inventory.yml`.
+- sets the hostname (the machine's name in `inventory.yml`) and timezone, and turns on
+  unattended security upgrades;
+- turns on the memory cgroup, which k3s needs, and reboots the Pi if it was off;
+- installs k3s with its default settings.
+
+A second run should report `changed=0`. Then check the node:
+
+```sh
+ssh -t jakub@192.168.0.2 sudo k3s kubectl get nodes
+```
+
+To upgrade k3s, change `k3s_version` in `roles/k3s/defaults/main.yml` and run the
+playbook again. Don't skip minor versions.
 
 ## Layout
 
@@ -46,6 +57,7 @@ ansible/
   inventory.yml         the machines and how to reach them
   group_vars/all.yml    settings shared by all machines
   roles/base/           OS settings
+  roles/k3s/            k3s
   requirements.txt      Ansible itself
   requirements.yml      Ansible collections
 ```
