@@ -108,6 +108,19 @@ Grafana's), and edit it with:
 sops edit kubernetes/apps/monitoring/grafana/app/secret.sops.yaml
 ```
 
+## Backups
+
+VictoriaMetrics is the only app whose data isn't in this repo. A CronJob backs it up to S3
+every night: `daily-1` to `daily-7` hold the last week, `monthly-01` to `monthly-12` the
+last year. Run it right away with:
+
+```sh
+kubectl -n monitoring create job --from=cronjob/victoria-metrics-backup backup-now
+```
+
+Restore with [vmrestore](https://docs.victoriametrics.com/victoriametrics/vmrestore/) while
+VictoriaMetrics is stopped.
+
 ## Shelly plugs
 
 Each plug runs a script that sends its readings to VictoriaMetrics every 5 seconds. After

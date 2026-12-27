@@ -1,0 +1,44 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: victoria-metrics-backup
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Europe/Prague
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: vmbackup
+              # Same version as VictoriaMetrics.
+              image: victoriametrics/vmbackup:v1.159.0
+              command:
+                - /bin/sh
+                - -ec
+                # Overwrites the backup from the same day of last week and the same month of
+                # last year, so that old backups never need deleting.
+                - |
+                  daily=s3://$S3_BUCKET/victoria-metrics/daily-$(date +%u)
+                  monthly=s3://$S3_BUCKET/victoria-metrics/monthly-$(date +%m)
+
+                  /vmbackup-prod -customS3Endpoint="$S3_ENDPOINT" -storageDataPath=/storage \
+                    -snapshot.createURL=http://victoria-metrics:8428/snapshot/create -dst="$daily"
+                  /vmbackup-prod -customS3Endpoint="$S3_ENDPOINT" -origin="$daily" -dst="$monthly"
+              env:
+                - name: S3_ENDPOINT
+                  value: https://eu-1.cdn77-storage.com
+              envFrom:
+                - secretRef:
+                    name: victoria-metrics-backup
+              volumeMounts:
+                - name: storage
+                  mountPath: /storage
+                  readOnly: true
+          volumes:
+            - name: storage
+              persistentVolumeClaim:
+                claimName: server-volume-victoria-metrics-0
