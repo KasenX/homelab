@@ -96,6 +96,16 @@ kubernetes/apps/<namespace>/
 Pin exact chart versions, so that every upgrade is a commit. The repo is public: never
 commit a secret in plain text.
 
+## Shelly plugs
+
+Each plug runs a script that sends its readings to VictoriaMetrics every 5 seconds. After
+changing one, upload it:
+
+```sh
+shelly/upload.sh shelly/main.js 192.168.0.210
+shelly/upload.sh shelly/workstation.js 192.168.0.211   # the fridge
+```
+
 ## Layout
 
 ```
@@ -110,4 +120,5 @@ ansible/
 kubernetes/
   bootstrap.sh          first install of Cilium, CoreDNS and Flux
   apps/                 everything in the cluster, by namespace
+shelly/                 scripts running on the Shelly plugs
 ```
