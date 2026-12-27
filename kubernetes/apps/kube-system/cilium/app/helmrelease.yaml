@@ -30,6 +30,11 @@ spec:
     nodeIPAM:
       enabled: true
     defaultLBServiceIPAM: nodeipam
-    # The default is 2, which need a node each.
+    # Restart the pods when their config changes. Otherwise they keep running with the old one.
+    rollOutCiliumPods: true
+    envoy:
+      rollOutPods: true
     operator:
+      rollOutPods: true
+      # The default is 2, which need a node each.
       replicas: 1
