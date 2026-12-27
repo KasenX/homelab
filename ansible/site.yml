@@ -1,0 +1,6 @@
+---
+- name: Apply the base OS settings
+  hosts: all
+  become: true
+  roles:
+    - base
