@@ -4,6 +4,9 @@ metadata:
   name: cilium
   namespace: flux-system
 spec:
+  dependsOn:
+    # Cilium looks for the CRDs only when it starts.
+    - name: gateway-api-crds
   interval: 1h
   path: ./kubernetes/apps/kube-system/cilium/app
   prune: true

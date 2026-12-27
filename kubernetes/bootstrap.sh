@@ -15,6 +15,9 @@ install() {
     --values - --wait
 }
 
+# Cilium looks for these only when it starts.
+kubectl apply --server-side --kustomize network/gateway-api-crds/app
+
 install kube-system cilium
 install kube-system coredns
 install flux-system flux-operator
