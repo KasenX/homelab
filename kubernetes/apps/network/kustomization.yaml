@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - gateway-api-crds/ks.yaml
+  - gateway/ks.yaml

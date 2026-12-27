@@ -30,6 +30,11 @@ spec:
     nodeIPAM:
       enabled: true
     defaultLBServiceIPAM: nodeipam
+    gatewayAPI:
+      enabled: true
+      # Unlike the default, this makes Helm wait for the CRDs.
+      gatewayClass:
+        create: "true"
     # Restart the pods when their config changes. Otherwise they keep running with the old one.
     rollOutCiliumPods: true
     envoy:

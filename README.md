@@ -98,6 +98,15 @@ kubernetes/apps/<namespace>/
 
 Pin exact chart versions, so that every upgrade is a commit.
 
+## Names and certificates
+
+Apps are at `https://<app>.home.jakubjanecek.dev`, reachable only from the home network.
+In Cloudflare, `*.home` is an A record pointing to `192.168.0.2` ("DNS only"). To publish
+an app, add an HTTPRoute to the `home` Gateway in the `network` namespace, like Grafana's.
+
+Cilium serves the Gateway. cert-manager gets its wildcard certificate from Let's Encrypt,
+proving ownership of the domain through the Cloudflare API.
+
 ## Secrets
 
 The repo is public, so secrets are encrypted with [SOPS](https://getsops.io) and an age

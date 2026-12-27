@@ -9,6 +9,7 @@ spec:
     secretRef:
       name: sops-age
   dependsOn:
+    - name: gateway-api-crds
     - name: victoria-metrics
   interval: 1h
   path: ./kubernetes/apps/monitoring/grafana/app
