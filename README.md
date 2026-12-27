@@ -1,7 +1,10 @@
 # Homelab
 
-A single Raspberry Pi 5 running [k3s](https://k3s.io). Its OS settings and the k3s
-install are kept in this repo and applied with Ansible from a laptop.
+A single Raspberry Pi 5 running Kubernetes, with all of its configuration in this repo:
+
+- Ansible, run from a laptop, sets up the OS and [k3s](https://k3s.io).
+- [Flux](https://fluxcd.io) keeps everything inside Kubernetes in line with `kubernetes/`
+  on the `master` branch. k3s's bundled add-ons are all turned off.
 
 The previous setup (systemd VictoriaMetrics and Grafana, Shelly scripts) is in git
 history: see the "Snapshot systemd-based monitoring stack" commit.
@@ -10,10 +13,16 @@ history: see the "Snapshot systemd-based monitoring stack" commit.
 
 Reserve `192.168.0.2` for the Pi's MAC address in the router's DHCP settings.
 
-Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. In its settings,
+Flash **Ubuntu Server 26.04 LTS (64-bit)** with Raspberry Pi Imager. In its settings,
 set the hostname to `pi`, the user to `jakub`, add your SSH key and turn on SSH.
 
+Raspberry Pi OS won't do: its kernel is built without BTF, which
+[Cilium requires](https://docs.cilium.io/en/stable/operations/system_requirements/).
+
 > Reflashing wipes everything on the card. Back up first.
+
+The first boot can end without an IPv4 address. If the Pi doesn't show up on the network
+within a few minutes, turn it off and on again.
 
 Then log in once to accept the new SSH host key. If an earlier system used this
 address, forget its key first:
@@ -37,17 +46,55 @@ cd ansible
 
 - sets the hostname (the machine's name in `inventory.yml`) and timezone, and turns on
   unattended security upgrades;
-- turns on the memory cgroup, which k3s needs, and reboots the Pi if it was off;
-- installs k3s with its default settings.
+- installs k3s with the settings in `roles/k3s/files/config.yaml`.
 
-A second run should report `changed=0`. Then check the node:
-
-```sh
-ssh -t jakub@192.168.0.2 sudo k3s kubectl get nodes
-```
+A second run should report `changed=0`. The node stays `NotReady` until Cilium is
+installed in step 4.
 
 To upgrade k3s, change `k3s_version` in `roles/k3s/defaults/main.yml` and run the
-playbook again. Don't skip minor versions.
+playbook again. Don't skip minor versions, and check that Cilium supports the new one.
+
+## 3. Connect kubectl
+
+The admin kubeconfig is readable only by root on the Pi. Copy it over:
+
+```sh
+ssh -t jakub@192.168.0.2 sudo install -m 600 -o jakub /etc/rancher/k3s/k3s.yaml k3s.yaml
+scp jakub@192.168.0.2:k3s.yaml ~/.kube/homelab.conf && ssh jakub@192.168.0.2 rm k3s.yaml
+sed -i '' -e 's/127.0.0.1/192.168.0.2/' -e 's/: default$/: homelab/' ~/.kube/homelab.conf
+export KUBECONFIG=~/.kube/homelab.conf
+```
+
+## 4. Hand the cluster over to Flux
+
+Flux needs a network and DNS to run, so `bootstrap.sh` installs Cilium, CoreDNS and then
+Flux, all from the same files Flux reads afterwards. It needs `helm` and `yq`.
+
+Flux reads GitHub, not your laptop, so push first.
+
+```sh
+kubernetes/bootstrap.sh
+flux get kustomizations
+```
+
+From then on, change the cluster by pushing to `master`. Flux checks for new commits
+every minute.
+
+## Add an app
+
+```
+kubernetes/apps/<namespace>/
+  kustomization.yaml    lists the namespace's apps
+  namespace.yaml
+  <app>/
+    ks.yaml             how Flux deploys it: path, what it depends on
+    app/                what gets deployed
+      kustomization.yaml
+      helmrelease.yaml
+```
+
+Pin exact chart versions, so that every upgrade is a commit. The repo is public: never
+commit a secret in plain text.
 
 ## Layout
 
@@ -57,7 +104,10 @@ ansible/
   inventory.yml         the machines and how to reach them
   group_vars/all.yml    settings shared by all machines
   roles/base/           OS settings
-  roles/k3s/            k3s
+  roles/k3s/            k3s without its bundled add-ons
   requirements.txt      Ansible itself
   requirements.yml      Ansible collections
+kubernetes/
+  bootstrap.sh          first install of Cilium, CoreDNS and Flux
+  apps/                 everything in the cluster, by namespace
 ```

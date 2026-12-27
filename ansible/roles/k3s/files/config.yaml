@@ -1,0 +1,15 @@
+# Run bare Kubernetes. Everything k3s would add to it is managed in this repo instead.
+disable:
+  - coredns
+  - gateway-api-crd
+  - local-storage
+  - metrics-server
+  - runtimes
+  - servicelb
+  - traefik
+disable-helm-controller: true
+
+# Cilium does the networking.
+flannel-backend: none
+disable-kube-proxy: true
+disable-network-policy: true

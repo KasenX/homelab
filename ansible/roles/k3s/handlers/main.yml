@@ -1,3 +1,7 @@
 ---
-- name: Reboot
-  ansible.builtin.reboot:
+# A fresh install has already started with the new config.
+- name: Restart k3s
+  when: k3s_installed.rc == 0
+  ansible.builtin.systemd_service:
+    name: k3s
+    state: restarted
