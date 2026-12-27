@@ -1,0 +1,49 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grafana
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/grafana-community/helm-charts/grafana
+      ref:
+        tag: 15.7.0
+  install:
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+  # No persistence: data sources and dashboards come from this repo.
+  values:
+    admin:
+      existingSecret: grafana-admin
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        datasources:
+          - name: VictoriaMetrics
+            uid: victoriametrics
+            type: prometheus
+            url: http://victoria-metrics:8428
+            isDefault: true
+            jsonData:
+              # How often the Shelly plugs report.
+              timeInterval: 5s
+    dashboardProviders:
+      dashboardproviders.yaml:
+        apiVersion: 1
+        providers:
+          - name: default
+            type: file
+            options:
+              path: /var/lib/grafana/dashboards/default
+    dashboardsConfigMaps:
+      default: grafana-dashboards
+    service:
+      type: LoadBalancer
+      port: 3000
+    testFramework:
+      enabled: false

@@ -1,0 +1,5 @@
+creation_rules:
+  - path_regex: \.sops\.yaml$
+    # Leave the rest of the Secret readable.
+    encrypted_regex: ^(data|stringData)$
+    age: age16j29rljx9z68yc8elu04sdzefldjmyv0lxjz5hngjwmcujuqsytsj00rcc

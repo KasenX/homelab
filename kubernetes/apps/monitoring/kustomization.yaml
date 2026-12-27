@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - victoria-metrics/ks.yaml
+  - grafana/ks.yaml

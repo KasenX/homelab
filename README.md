@@ -70,9 +70,12 @@ export KUBECONFIG=~/.kube/homelab.conf
 Flux needs a network and DNS to run, so `bootstrap.sh` installs Cilium, CoreDNS and then
 Flux, all from the same files Flux reads afterwards. It needs `helm` and `yq`.
 
-Flux reads GitHub, not your laptop, so push first.
+Flux reads GitHub, not your laptop, so push first. It also needs the private key that
+decrypts the secrets in this repo, which is kept in the password manager.
 
 ```sh
+kubectl create namespace flux-system
+kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=homelab.agekey
 kubernetes/bootstrap.sh
 flux get kustomizations
 ```
@@ -93,8 +96,17 @@ kubernetes/apps/<namespace>/
       helmrelease.yaml
 ```
 
-Pin exact chart versions, so that every upgrade is a commit. The repo is public: never
-commit a secret in plain text.
+Pin exact chart versions, so that every upgrade is a commit.
+
+## Secrets
+
+The repo is public, so secrets are encrypted with [SOPS](https://getsops.io) and an age
+key. Name the file `*.sops.yaml`, add `spec.decryption` to the app's `ks.yaml` (see
+Grafana's), and edit it with:
+
+```sh
+sops edit kubernetes/apps/monitoring/grafana/app/secret.sops.yaml
+```
 
 ## Shelly plugs
 
